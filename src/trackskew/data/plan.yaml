@@ -1,0 +1,54 @@
+# Tracking plan for the demo shop app. since/until are inclusive app versions.
+version: 7
+funnel: [app_open, product_view, add_to_cart, checkout_started, checkout_completed, purchase]
+events:
+  app_open:
+    source: client
+    properties:
+      launch_type: {type: string, required: true, enum: [cold, warm]}
+  product_view:
+    source: client
+    properties:
+      product_id: {type: string, required: true}
+      price: {type: number, required: true, min: 0, max: 5000}
+      category: {type: string}
+      referrer: {type: string, required: true, enum: [search, feed, banner], since: 5.3.0}
+  add_to_cart:
+    source: client
+    properties:
+      product_id: {type: string, required: true}
+      price: {type: number, required: true, min: 0, max: 5000}
+      quantity: {type: integer, required: true, min: 1, max: 20}
+  checkout_started:
+    source: client
+    properties:
+      cart_value: {type: number, required: true, min: 0, max: 50000}
+      currency: {type: string, required: true, enum: [USD, EUR, GBP]}
+      item_count: {type: integer, required: true, min: 1, max: 50}
+  checkout_completed:
+    source: client
+    properties:
+      order_id: {type: string, required: true}
+      payment_method: {type: string, required: true, enum: [card, wallet, bank]}
+  purchase:
+    source: server
+    properties:
+      order_id: {type: string, required: true}
+      amount: {type: number, required: true, min: 0, max: 50000}
+      currency: {type: string, required: true, enum: [USD, EUR, GBP]}
+  promo_banner_tap:
+    source: client
+    until: 5.2.1
+    properties:
+      banner_id: {type: string, required: true}
+      placement: {type: string, enum: [home, cart]}
+  banner_tap:
+    source: client
+    since: 5.3.0
+    properties:
+      banner_id: {type: string, required: true}
+      placement: {type: string, enum: [home, cart]}
+rules:
+  - {id: purchase_precedence, type: precedence, event: purchase, requires: checkout_completed, key: order_id, within_seconds: 1800}
+  - {id: purchase_unique, type: uniqueness, event: purchase, key: order_id}
+  - {id: session_first_event, type: first_event, event: app_open}
